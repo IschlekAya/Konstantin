@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#090c12">
+  <title>Überraschung – Müller Gutschein</title>
+  <style>
+    /* ==========================================================================
+       GRUNDLAYOUT & MOBILE-FIRST DESIGN
+       ========================================================================== */
+    :root {
+      --bg-center: #141923;
+      --bg-edge: #090c12;
+      --mueller-orange: #F36F21;
+      --mueller-orange-hover: #df5f15;
+      --text-light: #f4f6fa;
+      --text-muted: rgba(244, 246, 250, 0.62);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-edge);
+      background-image: radial-gradient(circle at 50% 45%, var(--bg-center) 0%, #0d111a 56%, var(--bg-edge) 100%);
+      color: var(--text-light);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Vollbild-Canvas für den echten 3D-Zauberwürfel & die Partikel */
+    #cube-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: block;
+      cursor: pointer;
+      touch-action: manipulation;
+      z-index: 1;
+    }
+
+    /* Dezenter Hinweis unter dem Würfel */
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(38px, calc(env(safe-area-inset-bottom) + 28px));
+      transform: translateX(-50%);
+      font-size: clamp(0.92rem, 3.8vw, 1.04rem);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      animation: hintPulse 2.4s ease-in-out infinite;
+    }
+
+    .hint.hidden {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      animation: none;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.45; }
+      50%      { opacity: 0.95; }
+    }
+
+    /* ==========================================================================
+       MÜLLER GUTSCHEIN OVERLAY (15 €)
+       ========================================================================== */
+    .voucher-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(20px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.86) translateY(18px);
+      transition:
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .voucher-overlay.visible {
+      pointer-events: auto;
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+
+    .voucher-card {
+      position: relative;
+      width: 100%;
+      max-width: 356px;
+      background: #ffffff;
+      color: #181c24;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.56),
+        0 6px 20px rgba(0, 0, 0, 0.28),
+        0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+
+    /* Feiner Akzentstreifen in Müller-Orange */
+    .voucher-accent {
+      height: 8px;
+      width: 100%;
+      background: linear-gradient(90deg, #F36F21 0%, #ff873b 100%);
+    }
+
+    .voucher-body {
+      padding: 28px 24px 26px;
+      text-align: center;
+    }
+
+    .voucher-label {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--mueller-orange);
+      margin-bottom: 12px;
+    }
+
+    /* Müller Wortmarke + charakteristische Blüte */
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .brand-flower {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #181c24;
+      line-height: 1;
+    }
+
+    .voucher-value {
+      font-size: clamp(3.4rem, 13vw, 4.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: #11151d;
+      margin-bottom: 24px;
+    }
+
+    /* Code-Feld mit gestricheltem Rahmen */
+    .code-box {
+      background: #f8f9fb;
+      border: 1.5px dashed #cfd6e3;
+      border-radius: 14px;
+      padding: 14px 12px;
+      margin-bottom: 14px;
+    }
+
+    .voucher-code {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(0.98rem, 4.2vw, 1.12rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #181c24;
+      user-select: text;
+      -webkit-user-select: text;
+      word-break: break-all;
+    }
+
+    /* Unaufdringlicher "Code kopieren"-Button */
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(243, 111, 33, 0.11);
+      color: var(--mueller-orange);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .copy-btn:hover {
+      background: rgba(243, 111, 33, 0.18);
+    }
+
+    .copy-btn:active {
+      transform: scale(0.96);
+    }
+
+    .copy-btn.copied {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    /* Dezenter "Nochmal abspielen"-Button unter der Karte */
+    .replay-btn {
+      margin-top: 22px;
+      padding: 11px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(244, 246, 250, 0.88);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .replay-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .replay-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+  <!-- Echter 3D-Zauberwürfel & Partikel auf HTML5 Canvas -->
+  <canvas id="cube-canvas" role="button" tabindex="0" aria-label="Zauberwürfel antippen zum Lösen"></canvas>
+  <p id="hint" class="hint">Tippen zum Lösen</p>
+
+  <!-- Enthüllter 15 € Müller Gutschein -->
+  <section id="voucher-overlay" class="voucher-overlay" aria-hidden="true">
+    <article class="voucher-card">
+      <div class="voucher-accent"></div>
+
+      <div class="voucher-body">
+        <span class="voucher-label">Gutschein</span>
+
+        <div class="brand-row">
+          <svg class="brand-flower" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="32" cy="14" r="10.5" fill="#F36F21"/>
+            <circle cx="49" cy="26.5" r="10.5" fill="#F36F21"/>
+            <circle cx="42.5" cy="46.5" r="10.5" fill="#F36F21"/>
+            <circle cx="21.5" cy="46.5" r="10.5" fill="#F36F21"/>
+            <circle cx="15" cy="26.5" r="10.5" fill="#F36F21"/>
+            <circle cx="32" cy="32" r="8.5" fill="#FFFFFF"/>
+          </svg>
+          <span class="brand-name">Müller</span>
+        </div>
+
+        <div class="voucher-value">15 €</div>
+
+        <div class="code-box">
+          <!-- HIER DEINEN GUTSCHEIN-CODE EINFÜGEN -->
+          <span id="voucher-code" class="voucher-code">XXXX-XXXX-XXXX-XXXX</span>
+        </div>
+
+        <button id="copy-btn" class="copy-btn" type="button">Code kopieren</button>
+      </div>
+    </article>
+
+    <button id="replay-btn" class="replay-btn" type="button">Nochmal abspielen</button>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         DOM-REFERENZEN
+         ====================================================================== */
+      const canvas = document.getElementById('cube-canvas');
+      const ctx = canvas.getContext('2d');
+      const hintEl = document.getElementById('hint');
+      const voucherOverlayEl = document.getElementById('voucher-overlay');
+      const voucherCodeEl = document.getElementById('voucher-code');
+      const copyBtnEl = document.getElementById('copy-btn');
+      const replayBtnEl = document.getElementById('replay-btn');
+
+      /* ======================================================================
+         KONSTANTEN: FARBSCHEMA & GEOMETRIE (RECHTSHÄNDIGES 3D-SYSTEM)
+         +X = Rechts (Rot), -X = Links (Orange)
+         +Y = Oben (Weiß),  -Y = Unten (Gelb)
+         +Z = Vorne (Grün), -Z = Hinten (Blau)
+         ====================================================================== */
+      const BODY_RGB = [24, 24, 27]; // #18181b
+
+      const STICKER_COLORS = {
+        up:    [248, 250, 252], // +Y Weiß   (#F8FAFC)
+        down:  [250, 204, 21],  // -Y Gelb   (#FACC15)
+        front: [22, 163, 74],   // +Z Grün   (#16A34A)
+        back:  [37, 99, 235],   // -Z Blau   (#2563EB)
+        right: [220, 38, 38],   // +X Rot    (#DC2626)
+        left:  [249, 115, 22]   // -X Orange (#F97316)
+      };
+
+      // 6 Flächen eines Einheitswürfels (Halbkantenlänge h = 0.482 -> feine Lücke zwischen Cubies)
+      const H = 0.482;
+      const S = 0.82; // Sticker-Einrückung (82% der Fläche)
+      const LOCAL_FACES = [
+        { key: 'front', axis: 'z', val:  1, normal: [ 0,  0,  1], verts: [[-H, -H,  H], [ H, -H,  H], [ H,  H,  H], [-H,  H,  H]] },
+        { key: 'back',  axis: 'z', val: -1, normal: [ 0,  0, -1], verts: [[ H, -H, -H], [-H, -H, -H], [-H,  H, -H], [ H,  H, -H]] },
+        { key: 'right', axis: 'x', val:  1, normal: [ 1,  0,  0], verts: [[ H, -H,  H], [ H, -H, -H], [ H,  H, -H], [ H,  H,  H]] },
+        { key: 'left',  axis: 'x', val: -1, normal: [-1,  0,  0], verts: [[-H, -H, -H], [-H, -H,  H], [-H,  H,  H], [-H,  H, -H]] },
+        { key: 'up',    axis: 'y', val:  1, normal: [ 0,  1,  0], verts: [[-H,  H,  H], [ H,  H,  H], [ H,  H, -H], [-H,  H, -H]] },
+        { key: 'down',  axis: 'y', val: -1, normal: [ 0, -1,  0], verts: [[-H, -H, -H], [ H, -H, -H], [ H, -H,  H], [-H, -H,  H]] }
+      ];
+
+      // Die 6 möglichen Ebenen (U, D, L, R, F, B)
+      const BASE_MOVES = [
+        { axis: 'x', layer:  1 }, // R
+        { axis: 'x', layer: -1 }, // L
+        { axis: 'y', layer:  1 }, // U
+        { axis: 'y', layer: -1 }, // D
+        { axis: 'z', layer:  1 }, // F
+        { axis: 'z', layer: -1 }  // B
+      ];
+
+      // Gerichtete Lichtquelle (normalisiert, von vorne-oben-rechts)
+      const LIGHT_LEN = Math.hypot(0.42, 0.72, 0.88);
+      const LIGHT_DIR = [0.42 / LIGHT_LEN, 0.72 / LIGHT_LEN, 0.88 / LIGHT_LEN];
+
+      /* ======================================================================
+         ZUSTANDSVARIABLEN
+         ====================================================================== */
+      // 'IDLE' | 'SOLVING' | 'SOLVED_HOLD' | 'EXPLODING' | 'REVEALED'
+      let state = 'IDLE';
+      let cubies = [];
+      let moveStack = [];
+      let activeTurn = null;
+      let nextTurnAt = 0;
+      let stateTimerStart = 0;
+      let voucherShown = false;
+
+      // Kamera- & Animationsparameter
+      let viewWidth = window.innerWidth;
+      let viewHeight = window.innerHeight;
+      let camRotX = 0.42;   // Neigung nach vorne (zeigt Oberseite)
+      let camRotY = -0.58;  // 3/4-Ansicht
+      let camFloatY = 0;
+      let solveStartCam = { x: 0.42, y: -0.58, floatY: 0 };
+      let solveStartTime = 0;
+      let glowIntensity = 0;
+
+      // Partikel für die leichte Explosion
+      let particles = [];
+
+      /* ======================================================================
+         3x3 MATRIZEN- & VEKTOR-MATHEMATIK
+         ====================================================================== */
+      function identityMatrix() {
+        return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      }
+
+      function rotX(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return [1, 0, 0, 0, c, -s, 0, s, c];
+      }
+
+      function rotY(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return [c, 0, s, 0, 1, 0, -s, 0, c];
+      }
+
+      function rotZ(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return [c, -s, 0, s, c, 0, 0, 0, 1];
+      }
+
+      function rotAxis(axis, a) {
+        if (axis === 'x') return rotX(a);
+        if (axis === 'y') return rotY(a);
+        return rotZ(a);
+      }
+
+      function mulMat(a, b) {
+        return [
+          a[0] * b[0] + a[1] * b[3] + a[2] * b[6],
+          a[0] * b[1] + a[1] * b[4] + a[2] * b[7],
+          a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+
+          a[3] * b[0] + a[4] * b[3] + a[5] * b[6],
+          a[3] * b[1] + a[4] * b[4] + a[5] * b[7],
+          a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+
+          a[6] * b[0] + a[7] * b[3] + a[8] * b[6],
+          a[6] * b[1] + a[7] * b[4] + a[8] * b[7],
+          a[6] * b[2] + a[7] * b[5] + a[8] * b[8]
+        ];
+      }
+
+      function mulMatVec(m, x, y, z) {
+        return [
+          m[0] * x + m[1] * y + m[2] * z,
+          m[3] * x + m[4] * y + m[5] * z,
+          m[6] * x + m[7] * y + m[8] * z
+        ];
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function shadeColor(rgb, factor) {
+        const r = Math.min(255, Math.max(0, Math.round(rgb[0] * factor)));
+        const g = Math.min(255, Math.max(0, Math.round(rgb[1] * factor)));
+        const b = Math.min(255, Math.max(0, Math.round(rgb[2] * factor)));
+        return 'rgb(' + r + ',' + g + ',' + b + ')';
+      }
+
+      /* ======================================================================
+         WÜRFEL-AUFBAU (27 CUBIES) & MOVE-STACK
+         ====================================================================== */
+      function buildCubies() {
+        cubies = [];
+        for (let x = -1; x <= 1; x++) {
+          for (let y = -1; y <= 1; y++) {
+            for (let z = -1; z <= 1; z++) {
+              // Nur tatsächliche Außenflächen erhalten einen farbigen Sticker
+              const stickers = {
+                front: z ===  1 ? STICKER_COLORS.front : null,
+                back:  z === -1 ? STICKER_COLORS.back  : null,
+                right: x ===  1 ? STICKER_COLORS.right : null,
+                left:  x === -1 ? STICKER_COLORS.left  : null,
+                up:    y ===  1 ? STICKER_COLORS.up    : null,
+                down:  y === -1 ? STICKER_COLORS.down  : null
+              };
+
+              cubies.push({
+                x, y, z,
+                initX: x, initY: y, initZ: z,
+                mat: identityMatrix(),
+                stickers,
+                explode: null
+              });
+            }
+          }
+        }
+      }
+
+      function pushMoveToStack(move) {
+        const n = moveStack.length;
+        if (n > 0) {
+          const last = moveStack[n - 1];
+          // Direkten Gegenzug aufheben
+          if (last.axis === move.axis && last.layer === move.layer && last.dir === -move.dir) {
+            moveStack.pop();
+            return;
+          }
+          // 3 gleiche Züge zu 1 Gegenzug zusammenfassen
+          if (
+            n >= 2 &&
+            last.axis === move.axis && last.layer === move.layer && last.dir === move.dir &&
+            moveStack[n - 2].axis === move.axis &&
+            moveStack[n - 2].layer === move.layer &&
+            moveStack[n - 2].dir === move.dir
+          ) {
+            moveStack.pop();
+            moveStack.pop();
+            moveStack.push({ axis: move.axis, layer: move.layer, dir: -move.dir });
+            return;
+          }
+        }
+        moveStack.push({ axis: move.axis, layer: move.layer, dir: move.dir });
+      }
+
+      // Wendet einen abgeschlossenen 90°-Zug an und rundet exakt auf Ganzzahlen {-1, 0, 1}
+      function commitMove(move) {
+        const rot = rotAxis(move.axis, move.dir * (Math.PI / 2));
+        for (let i = 0; i < cubies.length; i++) {
+          const c = cubies[i];
+          if (c[move.axis] === move.layer) {
+            const p = mulMatVec(rot, c.x, c.y, c.z);
+            c.x = Math.round(p[0]);
+            c.y = Math.round(p[1]);
+            c.z = Math.round(p[2]);
+
+            const m = mulMat(rot, c.mat);
+            for (let k = 0; k < 9; k++) {
+              c.mat[k] = Math.round(m[k]);
+            }
+          }
+        }
+      }
+
+      // Wählt den nächsten Zug im Idle-Modus (hält Stack zwischen 6 und 14 Zügen)
+      let unwindBudget = 0;
+      function pickNextIdleMove() {
+        if (moveStack.length >= 13) {
+          unwindBudget = 3 + Math.floor(Math.random() * 3); // 3-5 Züge wieder auflösen
+        }
+        if (unwindBudget > 0 && moveStack.length > 7) {
+          unwindBudget--;
+          const top = moveStack[moveStack.length - 1];
+          return { axis: top.axis, layer: top.layer, dir: -top.dir };
+        }
+        unwindBudget = 0;
+
+        const last = moveStack.length > 0 ? moveStack[moveStack.length - 1] : null;
+        let candidate;
+        let tries = 0;
+        do {
+          const base = BASE_MOVES[Math.floor(Math.random() * BASE_MOVES.length)];
+          const dir = Math.random() < 0.5 ? 1 : -1;
+          candidate = { axis: base.axis, layer: base.layer, dir };
+          tries++;
+        } while (
+          last &&
+          candidate.axis === last.axis &&
+          candidate.layer === last.layer &&
+          tries < 14
+        );
+        return candidate;
+      }
+
+      function startTurn(move, duration, recordInStack, now) {
+        activeTurn = {
+          move,
+          duration,
+          recordInStack,
+          startTime: now
+        };
+      }
+
+      function resetAndScramble() {
+        state = 'IDLE';
+        activeTurn = null;
+        moveStack = [];
+        particles = [];
+        unwindBudget = 0;
+        voucherShown = false;
+        glowIntensity = 0;
+
+        hintEl.classList.remove('hidden');
+        voucherOverlayEl.classList.remove('visible');
+        voucherOverlayEl.setAttribute('aria-hidden', 'true');
+
+        buildCubies();
+
+        // 9 legale Start-Züge anwenden und im Stack speichern
+        const initialMoves = 9;
+        for (let i = 0; i < initialMoves; i++) {
+          const m = pickNextIdleMove();
+          commitMove(m);
+          pushMoveToStack(m);
+        }
+
+        nextTurnAt = performance.now() + 340;
+      }
+
+      /* ======================================================================
+         LEICHTE 3D-EXPLOSION & PARTIKEL
+         ====================================================================== */
+      function triggerExplosion(now) {
+        state = 'EXPLODING';
+        stateTimerStart = now;
+        voucherShown = false;
+
+        for (let i = 0; i < cubies.length; i++) {
+          const c = cubies[i];
+          let vx = c.x + (Math.random() - 0.5) * 0.65;
+          let vy = c.y + (Math.random() - 0.5) * 0.65;
+          let vz = c.z + (Math.random() - 0.5) * 0.65;
+          const len = Math.hypot(vx, vy, vz) || 1;
+          const dist = 2.4 + Math.random() * 2.3;
+
+          c.explode = {
+            dx: (vx / len) * dist,
+            dy: (vy / len) * dist,
+            dz: (vz / len) * dist,
+            rx: (Math.random() - 0.5) * 2.8,
+            ry: (Math.random() - 0.5) * 2.8,
+            rz: (Math.random() - 0.5) * 2.8
+          };
+        }
+
+        spawnParticles();
+      }
+
+      function spawnParticles() {
+        const colors = ['#F36F21', '#FF944D', '#FACC15', '#FFE58F', '#FFFFFF'];
+        const cx = viewWidth / 2;
+        const cy = viewHeight / 2;
+        particles = [];
+
+        const count = 42;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.2 + Math.random() * 5.6;
+          particles.push({
+            x: cx + (Math.random() - 0.5) * 24,
+            y: cy + (Math.random() - 0.5) * 24,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            size: 4 + Math.random() * 5.5,
+            color: colors[i % colors.length],
+            circle: i % 3 === 0,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.2,
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.008
+          });
+        }
+      }
+
+      /* ======================================================================
+         CANVAS-ZEICHENHELFER (ABGERUNDETE 2D-POLYGONE FÜR STICKER)
+         ====================================================================== */
+      function traceRoundedQuad(pts, radiusRatio) {
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const prev = pts[(i + 3) % 4];
+          const curr = pts[i];
+          const next = pts[(i + 1) % 4];
+
+          const ax = curr[0] + (prev[0] - curr[0]) * radiusRatio;
+          const ay = curr[1] + (prev[1] - curr[1]) * radiusRatio;
+          const bx = curr[0] + (next[0] - curr[0]) * radiusRatio;
+          const by = curr[1] + (next[1] - curr[1]) * radiusRatio;
+
+          if (i === 0) {
+            ctx.moveTo(ax, ay);
+          } else {
+            ctx.lineTo(ax, ay);
+          }
+          ctx.quadraticCurveTo(curr[0], curr[1], bx, by);
+        }
+        ctx.closePath();
+      }
+
+      /* ======================================================================
+         HAUPT-RENDERING (3D-PROJEKTION, BACKFACE-CULLING, PAINTER'S ALGORITHM)
+         ====================================================================== */
+      function resizeCanvas() {
+        viewWidth = window.innerWidth;
+        viewHeight = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(viewWidth * dpr);
+        canvas.height = Math.floor(viewHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderScene(now) {
+        ctx.clearRect(0, 0, viewWidth, viewHeight);
+
+        const cx = viewWidth * 0.5;
+        const cy = viewHeight * 0.48 + camFloatY;
+        const minDim = Math.min(viewWidth, viewHeight);
+        const camDist = 9.2;
+        const fov = minDim * 1.18;
+
+        // Warmes Hintergrund-Aufleuchten (verstärkt sich beim gelösten Zustand)
+        const baseGlow = state === 'REVEALED' ? 0 : (0.14 + glowIntensity * 0.34);
+        if (baseGlow > 0.005) {
+          const glowRadius = minDim * (0.34 + glowIntensity * 0.14);
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowRadius);
+          grad.addColorStop(0, 'rgba(243, 111, 33, ' + baseGlow.toFixed(3) + ')');
+          grad.addColorStop(0.55, 'rgba(255, 195, 110, ' + (baseGlow * 0.28).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(243, 111, 33, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, viewWidth, viewHeight);
+        }
+
+        // Welt-Rotationsmatrix aus den aktuellen Kamera-Winkeln
+        const worldMat = mulMat(rotX(camRotX), rotY(camRotY));
+
+        // Aktive Ebenen-Drehung (falls vorhanden)
+        let turnMat = null;
+        let turnAxis = null;
+        let turnLayer = 0;
+        if (activeTurn) {
+          const elapsed = now - activeTurn.startTime;
+          const t = Math.min(1, elapsed / activeTurn.duration);
+          const eased = easeInOutCubic(t);
+          turnAxis = activeTurn.move.axis;
+          turnLayer = activeTurn.move.layer;
+          turnMat = rotAxis(turnAxis, activeTurn.move.dir * (Math.PI / 2) * eased);
+        }
+
+        // Explosions-Fortschritt
+        let explodeEased = 0;
+        let cubeAlpha = 1;
+        if (state === 'EXPLODING') {
+          const p = Math.min(1, (now - stateTimerStart) / 920);
+          explodeEased = easeOutCubic(p);
+          cubeAlpha = Math.max(0, 1 - Math.pow(p, 1.45));
+        } else if (state === 'REVEALED') {
+          cubeAlpha = 0;
+        }
+
+        // Alle sichtbaren Flächen einsammeln
+        if (cubeAlpha > 0.01) {
+          const facesToDraw = [];
+
+          for (let i = 0; i < cubies.length; i++) {
+            const c = cubies[i];
+            let cxPos = c.x;
+            let cyPos = c.y;
+            let czPos = c.z;
+            let cMat = c.mat;
+
+            // Falls der Cubie Teil der aktuell drehenden Ebene ist
+            if (turnMat && c[turnAxis] === turnLayer) {
+              const rp = mulMatVec(turnMat, cxPos, cyPos, czPos);
+              cxPos = rp[0];
+              cyPos = rp[1];
+              czPos = rp[2];
+              cMat = mulMat(turnMat, cMat);
+            }
+
+            // Falls der Würfel explodiert
+            if (state === 'EXPLODING' && c.explode) {
+              const ex = c.explode;
+              cxPos += ex.dx * explodeEased;
+              cyPos += ex.dy * explodeEased;
+              czPos += ex.dz * explodeEased;
+
+              const er = mulMat(rotZ(ex.rz * explodeEased), mulMat(rotY(ex.ry * explodeEased), rotX(ex.rx * explodeEased)));
+              cMat = mulMat(er, cMat);
+            }
+
+            // Kombinierte Cubie-zu-Welt-Matrix
+            const modelWorldMat = mulMat(worldMat, cMat);
+            const centerWorld = mulMatVec(worldMat, cxPos, cyPos, czPos);
+
+            for (let f = 0; f < 6; f++) {
+              const lf = LOCAL_FACES[f];
+              const nw = mulMatVec(modelWorldMat, lf.normal[0], lf.normal[1], lf.normal[2]);
+
+              // Flächenmittelpunkt in Weltkoordinaten
+              const fcx = centerWorld[0] + nw[0] * H;
+              const fcy = centerWorld[1] + nw[1] * H;
+              const fcz = centerWorld[2] + nw[2] * H;
+
+              // Perspektivisches Backface-Culling (Vektor von Fläche zur Kamera (0, 0, camDist))
+              const toCamX = -fcx;
+              const toCamY = -fcy;
+              const toCamZ = camDist - fcz;
+              if (nw[0] * toCamX + nw[1] * toCamY + nw[2] * toCamZ <= 0) {
+                continue;
+              }
+
+              // 4 Eckpunkte des schwarzen Würfelkörpers projizieren
+              const projVerts = new Array(4);
+              let behindCam = false;
+              for (let v = 0; v < 4; v++) {
+                const lv = lf.verts[v];
+                const rv = mulMatVec(modelWorldMat, lv[0], lv[1], lv[2]);
+                const wx = centerWorld[0] + rv[0];
+                const wy = centerWorld[1] + rv[1];
+                const wz = centerWorld[2] + rv[2];
+                const zDist = camDist - wz;
+                if (zDist <= 0.4) {
+                  behindCam = true;
+                  break;
+                }
+                const scale = fov / zDist;
+                projVerts[v] = [cx + wx * scale, cy - wy * scale];
+              }
+              if (behindCam) continue;
+
+              // Gerichtete Licht-Schattierung
+              const ndotl = Math.max(0, nw[0] * LIGHT_DIR[0] + nw[1] * LIGHT_DIR[1] + nw[2] * LIGHT_DIR[2]);
+              const shade = 0.56 + 0.48 * ndotl + glowIntensity * 0.14;
+
+              // Exakte Kameradistanz (quadriert) für fehlerfreien Painter's Algorithm
+              const distSq = toCamX * toCamX + toCamY * toCamY + toCamZ * toCamZ;
+
+              facesToDraw.push({
+                distSq,
+                verts: projVerts,
+                stickerRgb: c.stickers[lf.key],
+                shade
+              });
+            }
+          }
+
+          // Painter's Algorithm: Weit entfernte Flächen zuerst, nahe Flächen zuletzt
+          facesToDraw.sort(function (a, b) {
+            return b.distSq - a.distSq;
+          });
+
+          ctx.save();
+          ctx.globalAlpha = cubeAlpha;
+          ctx.lineJoin = 'round';
+
+          for (let i = 0; i < facesToDraw.length; i++) {
+            const face = facesToDraw[i];
+            const pts = face.verts;
+
+            // 1. Schwarzer Kunststoffkörper der Fläche
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.lineTo(pts[3][0], pts[3][1]);
+            ctx.closePath();
+
+            ctx.fillStyle = shadeColor(BODY_RGB, Math.min(1.15, face.shade));
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 2. Abgerundeter, leicht eingerückter Sticker direkt auf derselben Fläche
+            if (face.stickerRgb) {
+              const midX = (pts[0][0] + pts[1][0] + pts[2][0] + pts[3][0]) * 0.25;
+              const midY = (pts[0][1] + pts[1][1] + pts[2][1] + pts[3][1]) * 0.25;
+              const stickerPts = [
+                [midX + (pts[0][0] - midX) * S, midY + (pts[0][1] - midY) * S],
+                [midX + (pts[1][0] - midX) * S, midY + (pts[1][1] - midY) * S],
+                [midX + (pts[2][0] - midX) * S, midY + (pts[2][1] - midY) * S],
+                [midX + (pts[3][0] - midX) * S, midY + (pts[3][1] - midY) * S]
+              ];
+
+              traceRoundedQuad(stickerPts, 0.16);
+              ctx.fillStyle = shadeColor(face.stickerRgb, face.shade);
+              ctx.fill();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        // Partikel zeichnen
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.965;
+          p.vy = p.vy * 0.965 + 0.08;
+          p.rot += p.vRot;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0.01) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.circle) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+          }
+          ctx.restore();
+        }
+      }
+
+      /* ======================================================================
+         ANIMATIONSSCHLEIFE (60 FPS)
+         ====================================================================== */
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        // 1. Kamera-Bewegung & Schweben
+        if (state === 'IDLE') {
+          const t = now * 0.001;
+          camRotX = 0.42 + Math.sin(t * 0.7) * 0.16;
+          camRotY = (t * 0.36) % (Math.PI * 2);
+          camFloatY = Math.sin(t * 1.4) * 6;
+          glowIntensity = Math.max(0, glowIntensity - 0.04);
+        } else if (state === 'SOLVING') {
+          const p = Math.min(1, (now - solveStartTime) / 680);
+          const e = easeOutCubic(p);
+          const targetX = 0.44;
+          const targetY = -0.58;
+
+          // Kürzesten Winkelweg für Y berechnen
+          let startY = solveStartCam.y % (Math.PI * 2);
+          if (startY < -Math.PI) startY += Math.PI * 2;
+          if (startY > Math.PI) startY -= Math.PI * 2;
+          let diffY = targetY - startY;
+          if (diffY > Math.PI) diffY -= Math.PI * 2;
+          if (diffY < -Math.PI) diffY += Math.PI * 2;
+
+          camRotX = solveStartCam.x + (targetX - solveStartCam.x) * e;
+          camRotY = startY + diffY * e;
+          camFloatY = solveStartCam.floatY * (1 - e);
+        } else if (state === 'SOLVED_HOLD') {
+          const p = Math.min(1, (now - stateTimerStart) / 350);
+          glowIntensity = Math.sin(p * Math.PI * 0.5);
+        } else if (state === 'EXPLODING') {
+          const elapsed = now - stateTimerStart;
+          glowIntensity = Math.max(0, 1 - elapsed / 500);
+
+          if (!voucherShown && elapsed >= 280) {
+            voucherShown = true;
+            voucherOverlayEl.classList.add('visible');
+            voucherOverlayEl.setAttribute('aria-hidden', 'false');
+          }
+
+          if (elapsed >= 920) {
+            state = 'REVEALED';
+          }
+        }
+
+        // 2. Aktive 90°-Drehung abschließen
+        if (activeTurn && now - activeTurn.startTime >= activeTurn.duration) {
+          commitMove(activeTurn.move);
+          if (activeTurn.recordInStack) {
+            pushMoveToStack(activeTurn.move);
+          }
+          activeTurn = null;
+          if (state === 'IDLE') {
+            nextTurnAt = now + 170;
+          }
+        }
+
+        // 3. Nächste Züge planen
+        if (state === 'IDLE' && !activeTurn && now >= nextTurnAt) {
+          const m = pickNextIdleMove();
+          startTurn(m, 410, true, now);
+        } else if (state === 'SOLVING' && !activeTurn) {
+          if (moveStack.length > 0) {
+            const last = moveStack.pop();
+            const inverse = { axis: last.axis, layer: last.layer, dir: -last.dir };
+            // Knackige 105–130 ms pro Lösungszug
+            const speed = Math.max(105, 130 - (12 - Math.min(12, moveStack.length)) * 2);
+            startTurn(inverse, speed, false, now);
+          } else {
+            state = 'SOLVED_HOLD';
+            stateTimerStart = now;
+          }
+        } else if (state === 'SOLVED_HOLD' && now - stateTimerStart >= 350) {
+          triggerExplosion(now);
+        }
+
+        // 4. 3D-Szene rendern
+        renderScene(now);
+      }
+
+      /* ======================================================================
+         INTERAKTIONEN (TIPP/KLICK, CODE KOPIEREN, NOCHMAL ABSPIELEN)
+         ====================================================================== */
+      function triggerSolve(e) {
+        if (state !== 'IDLE') return;
+        if (e && e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+
+        state = 'SOLVING';
+        hintEl.classList.add('hidden');
+        solveStartCam = { x: camRotX, y: camRotY, floatY: camFloatY };
+        solveStartTime = performance.now();
+      }
+
+      canvas.addEventListener('pointerdown', function (e) {
+        if (e.isPrimary === false) return;
+        triggerSolve(e);
+      });
+
+      canvas.addEventListener('keydown', triggerSolve);
+
+      // Gutschein-Code in die Zwischenablage kopieren (kompatibel mit Safari & iFrames)
+      let copyResetTimer = null;
+      copyBtnEl.addEventListener('click', function () {
+        const codeText = voucherCodeEl.textContent.trim();
+        let copied = false;
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = codeText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, codeText.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {
+          copied = false;
+        }
+
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeText).catch(function () {});
+        }
+
+        copyBtnEl.textContent = 'Kopiert!';
+        copyBtnEl.classList.add('copied');
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(function () {
+          copyBtnEl.textContent = 'Code kopieren';
+          copyBtnEl.classList.remove('copied');
+        }, 1800);
+      });
+
+      replayBtnEl.addEventListener('click', function () {
+        resetAndScramble();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      /* ======================================================================
+         START
+         ====================================================================== */
+      resizeCanvas();
+      resetAndScramble();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
